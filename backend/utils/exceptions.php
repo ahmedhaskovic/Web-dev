@@ -1,7 +1,7 @@
 <?php
 
 // Every error that should reach the client as a specific HTTP status extends HttpException.
-// The global error handler in index.php reads get_status() to choose the response code.
+// ErrorMiddleware (backend/middleware) reads get_status() to choose the response code.
 
 class HttpException extends Exception
 {

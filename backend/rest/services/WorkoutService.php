@@ -20,38 +20,51 @@ class WorkoutService extends BaseService
         $this->goalService = $goalService ?? new GoalService();
     }
 
-    public function get_by_user($userId): array
+    // GET /workouts: an admin gets every workout, a member only their own (same URL, different data).
+    public function get_all(?array $current_user = null): array
+    {
+        if ($this->is_member($current_user)) {
+            return $this->dao->get_by_user((int) $current_user['id']);
+        }
+
+        return parent::get_all();
+    }
+
+    public function get_by_user($userId, ?array $current_user = null): array
     {
         $userId = $this->validate_id($userId);
         if ($this->userDao->get_by_id($userId) === null) {
             throw new NotFoundException('User not found.');
+        }
+        if ($this->is_member($current_user) && $userId !== (int) $current_user['id']) {
+            throw new ForbiddenException('You can only access your own workouts.');
         }
 
         return $this->dao->get_by_user($userId);
     }
 
     // After every change, the user's goals are recounted (goals.workouts_completed).
-    public function add(array $data): array
+    public function add(array $data, ?array $current_user = null): array
     {
-        $workout = parent::add($data);
+        $workout = parent::add($data, $current_user);
         $this->goalService->recalculate_for_user((int) $workout['user_id']);
 
         return $workout;
     }
 
-    public function update($id, array $data): array
+    public function update($id, array $data, ?array $current_user = null): array
     {
-        $workout = parent::update($id, $data);
+        $workout = parent::update($id, $data, $current_user);
         $this->goalService->recalculate_for_user((int) $workout['user_id']);
 
         return $workout;
     }
 
     // Deleting a workout also deletes its exercise entries (ON DELETE CASCADE in the schema).
-    public function delete($id): void
+    public function delete($id, ?array $current_user = null): void
     {
-        $workout = $this->get_by_id($id);
-        parent::delete($id);
+        $workout = $this->get_by_id($id, $current_user);
+        parent::delete($id, $current_user);
         $this->goalService->recalculate_for_user((int) $workout['user_id']);
     }
 

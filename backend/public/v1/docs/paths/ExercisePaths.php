@@ -17,6 +17,7 @@ class ExercisePaths
                 description: 'Number of workouts that trained each muscle group.',
                 content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/MuscleGroupStat'))
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -35,6 +36,7 @@ class ExercisePaths
                 description: 'All exercises.',
                 content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Exercise'))
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -56,6 +58,7 @@ class ExercisePaths
                 description: 'The exercise.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Exercise')
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -67,7 +70,7 @@ class ExercisePaths
     #[OA\Post(
         path: '/exercises',
         operationId: 'createExercise',
-        summary: 'Create a exercise',
+        summary: 'Create an exercise (admins only)',
         tags: ['Exercises'],
         requestBody: new OA\RequestBody(
             required: true,
@@ -80,6 +83,8 @@ class ExercisePaths
                 content: new OA\JsonContent(ref: '#/components/schemas/Exercise')
             ),
             new OA\Response(response: 400, ref: '#/components/responses/BadRequest'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -90,7 +95,7 @@ class ExercisePaths
     #[OA\Put(
         path: '/exercises/{id}',
         operationId: 'updateExercise',
-        summary: 'Replace a exercise (send every required field)',
+        summary: 'Replace an exercise, send every required field (admins only)',
         tags: ['Exercises'],
         parameters: [
             new OA\PathParameter(name: 'id', description: 'Exercise id', required: true, schema: new OA\Schema(type: 'integer', minimum: 1), example: 2),
@@ -106,6 +111,8 @@ class ExercisePaths
                 content: new OA\JsonContent(ref: '#/components/schemas/Exercise')
             ),
             new OA\Response(response: 400, ref: '#/components/responses/BadRequest'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -117,7 +124,7 @@ class ExercisePaths
     #[OA\Delete(
         path: '/exercises/{id}',
         operationId: 'deleteExercise',
-        summary: 'Delete a exercise',
+        summary: 'Delete an exercise (admins only)',
         tags: ['Exercises'],
         parameters: [
             new OA\PathParameter(name: 'id', description: 'Exercise id', required: true, schema: new OA\Schema(type: 'integer', minimum: 1), example: 2),
@@ -133,6 +140,8 @@ class ExercisePaths
                 description: 'The exercise is still used in a workout.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['error' => 'This exercise is used in 2 workout entries and cannot be deleted.'])
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]

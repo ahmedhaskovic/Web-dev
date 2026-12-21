@@ -260,3 +260,33 @@ body {
         font-size: 0.8rem;
     }
 }
+
+/* Role-based UI: elements only admins should see. Hiding is only convenience;
+   the backend answers 403 to a member anyway. */
+.admin-only {
+    display: none !important;
+}
+
+body.role-admin .admin-only {
+    display: revert !important;
+}
+
+.table-trackify {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text-color);
+    color: var(--text-color);
+    border-color: #4a4b4c;
+}
+
+.weather-day {
+    background-color: var(--background-color);
+    border-radius: 8px;
+    padding: 0.75rem;
+    height: 100%;
+}
+
+.list-group-item-trackify {
+    background-color: var(--background-color);
+    color: var(--text-color);
+    border-color: #4a4b4c;
+}

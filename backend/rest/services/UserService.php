@@ -7,8 +7,6 @@ require_once __DIR__ . '/../dao/GoalDao.php';
 
 class UserService extends BaseService
 {
-    public const ROLES = ['admin', 'member'];
-
     protected string $entityName = 'User';
     protected array $fields = ['name', 'email', 'password', 'role', 'current_weight', 'city'];
 
@@ -20,6 +18,16 @@ class UserService extends BaseService
         parent::__construct($dao ?? new UserDao());
         $this->workoutDao = $workoutDao ?? new WorkoutDao();
         $this->goalDao = $goalDao ?? new GoalDao();
+    }
+
+    // An admin cannot delete their own account: they would lock themselves out in the middle of a session.
+    public function delete($id, ?array $current_user = null): void
+    {
+        if ($current_user !== null && (int) $id === (int) $current_user['id']) {
+            throw new ValidationException('You cannot delete your own account.');
+        }
+
+        parent::delete($id, $current_user);
     }
 
     protected function prepare(array $data): array
@@ -38,7 +46,7 @@ class UserService extends BaseService
 
         // New users are members unless a role is given.
         if ($clean['role'] === null) {
-            $clean['role'] = 'member';
+            $clean['role'] = Roles::MEMBER;
         }
 
         return $clean;
@@ -66,7 +74,7 @@ class UserService extends BaseService
         }
         Validator::password($data['password'], 'password');
 
-        Validator::one_of($data['role'], 'role', self::ROLES);
+        Validator::one_of($data['role'], 'role', Roles::all());
 
         Validator::required($data['current_weight'], 'current_weight');
         Validator::number($data['current_weight'], 'current_weight', 20, 500);
@@ -75,9 +83,9 @@ class UserService extends BaseService
         Validator::no_html($data['city'], 'city');
 
         // The application must always keep at least one admin.
-        if ($id !== null && $data['role'] !== 'admin') {
+        if ($id !== null && $data['role'] !== Roles::ADMIN) {
             $existing = $this->get_by_id($id);
-            if ($existing['role'] === 'admin' && $this->dao->count_by_role('admin') === 1) {
+            if ($existing['role'] === Roles::ADMIN && $this->dao->count_by_role(Roles::ADMIN) === 1) {
                 throw new ValidationException('The last admin cannot be changed to a member.');
             }
         }
@@ -98,7 +106,7 @@ class UserService extends BaseService
 
     protected function validate_delete(array $row): void
     {
-        if ($row['role'] === 'admin' && $this->dao->count_by_role('admin') === 1) {
+        if ($row['role'] === Roles::ADMIN && $this->dao->count_by_role(Roles::ADMIN) === 1) {
             throw new ValidationException('The last admin cannot be deleted.');
         }
 

@@ -1,21 +1,42 @@
-const pageTitles = {
-    'login.html': 'Login',
-    'register.html': 'Register',
-    'dashboard.html': 'Dashboard',
-    'profile.html': 'Profile',
-    'edit-profile.html': 'Edit Profile',
-    'goals.html': 'Goals',
-    'add-goal.html': 'Add Goal',
-    'workout-log.html': 'Workout Log',
-    'exercises.html': 'Exercise Library'
+// The SPA router: loads one view (an HTML fragment from views/) into #app without reloading the page,
+// then calls the init() of that view's page script, which loads its data from the API.
+
+// view file -> page object (assets/js/pages/*-page.js) and the browser tab title
+const PAGES = {
+    'login.html': { page: LoginPage, title: 'Login' },
+    'register.html': { page: RegisterPage, title: 'Register' },
+    'dashboard.html': { page: DashboardPage, title: 'Dashboard' },
+    'profile.html': { page: ProfilePage, title: 'Profile' },
+    'edit-profile.html': { page: EditProfilePage, title: 'Edit Profile' },
+    'goals.html': { page: GoalsPage, title: 'Goals' },
+    'add-goal.html': { page: GoalFormPage, title: 'Goal' },
+    'workout-log.html': { page: WorkoutsPage, title: 'Workout Log' },
+    'exercises.html': { page: ExercisesPage, title: 'Exercise Library' },
+    'users.html': { page: UsersPage, title: 'Users' }
 };
 
-let weeklyProgressChart;
-let waterTotal = 0;
-let calorieTotal = 0;
+// Views a guest (not logged in) may open, and views only an admin may open.
+const PUBLIC_PAGES = ['login.html', 'register.html'];
+const ADMIN_PAGES = ['users.html'];
 
-async function loadPage(page) {
+toastr.options = { positionClass: 'toast-top-right', timeOut: 3000 };
+
+// params: optional values for the page, for example {id: 4} to edit goal 4.
+async function loadPage(page, params) {
     const app = document.getElementById('app');
+
+    // Guard: a guest is sent to the login page, a member is kept out of admin views.
+    // This is convenience only: the backend answers 401/403 to every request anyway.
+    if (!PUBLIC_PAGES.includes(page) && !Auth.isLoggedIn()) {
+        page = 'login.html';
+    }
+    if (ADMIN_PAGES.includes(page) && !Auth.isAdmin()) {
+        toastr.error('You do not have permission to do this.');
+        page = 'dashboard.html';
+    }
+
+    closeOpenModals();
+    updateRoleClass();
 
     try {
         const response = await fetch(`views/${encodeURIComponent(page)}`);
@@ -24,18 +45,15 @@ async function loadPage(page) {
         }
 
         app.innerHTML = await response.text();
-        document.title = `Trackify - ${pageTitles[page] || 'Fitness Tracker'}`;
+        document.title = `Trackify - ${PAGES[page].title}`;
 
-        if (page !== 'login.html' && page !== 'register.html') {
+        if (!PUBLIC_PAGES.includes(page)) {
             await loadNavbar();
             setActiveLink(page);
         }
 
-        if (page === 'dashboard.html') {
-            waterTotal = 0;
-            calorieTotal = 0;
-            createWeeklyProgressChart();
-        }
+        // The page script loads its data from the API.
+        PAGES[page].page.init(params || {});
     } catch (error) {
         console.error('Error loading page:', error);
         app.innerHTML = '<div class="alert alert-danger m-4" role="alert">This page could not be loaded. Please try again.</div>';
@@ -49,6 +67,10 @@ async function loadNavbar() {
     }
 
     document.getElementById('app').insertAdjacentHTML('afterbegin', await response.text());
+
+    // The name and role come from the token.
+    const user = Auth.getUser();
+    $('#nav-user').text(user.name + ' (' + user.role + ')');
 }
 
 function setActiveLink(page) {
@@ -57,103 +79,39 @@ function setActiveLink(page) {
     });
 }
 
-function createWeeklyProgressChart() {
-    const canvas = document.getElementById('weeklyProgressChart');
-    if (!canvas || typeof Chart === 'undefined') {
+// Puts role-admin or role-member on <body>. CSS hides .admin-only elements for members.
+function updateRoleClass() {
+    const user = Auth.getUser();
+    document.body.classList.toggle('role-admin', user !== null && user.role === Constants.ADMIN_ROLE);
+    document.body.classList.toggle('role-member', user !== null && user.role === Constants.MEMBER_ROLE);
+}
+
+// A modal that is open when the view changes would leave its dark backdrop behind.
+function closeOpenModals() {
+    document.querySelectorAll('.modal.show').forEach(modal => bootstrap.Modal.getOrCreateInstance(modal).hide());
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('padding-right');
+}
+
+// Every element with data-page opens that view (navigation without a page reload).
+document.addEventListener('click', event => {
+    const logoutLink = event.target.closest('[data-logout]');
+    if (logoutLink) {
+        event.preventDefault();
+        Auth.logout();
+        toastr.info('You have been logged out.');
+        loadPage('login.html');
         return;
     }
 
-    if (weeklyProgressChart) {
-        weeklyProgressChart.destroy();
-    }
-
-    weeklyProgressChart = new Chart(canvas, {
-        type: 'bar',
-        data: {
-            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-            datasets: [{
-                label: 'Calories Burned',
-                data: [500, 700, 600, 800, 900, 1000, 1200],
-                backgroundColor: 'rgba(89, 201, 165, 0.5)',
-                borderColor: 'rgba(89, 201, 165, 1)',
-                borderWidth: 1
-            }]
-        },
-        options: {
-            scales: {
-                y: {
-                    beginAtZero: true
-                }
-            }
-        }
-    });
-}
-
-function updateDashboardTotals() {
-    const waterAmount = document.getElementById('water-amount');
-    const waterFill = document.getElementById('water-fill');
-    const calorieAmount = document.getElementById('calorie-amount');
-    const calorieFill = document.getElementById('calorie-fill');
-
-    if (waterAmount && waterFill) {
-        const percentage = Math.min(waterTotal, 2000) / 20;
-        waterAmount.textContent = `${waterTotal} / 2000 ml`;
-        waterFill.style.height = `${percentage}%`;
-        waterFill.style.clipPath = `inset(${100 - percentage}% 0 0 0)`;
-    }
-
-    if (calorieAmount && calorieFill) {
-        const percentage = Math.min(calorieTotal, 2000) / 20;
-        calorieAmount.textContent = `${calorieTotal} / 2000 kcal`;
-        calorieFill.style.height = `${percentage}%`;
-        calorieFill.style.clipPath = `inset(${100 - percentage}% 0 0 0)`;
-    }
-}
-
-document.addEventListener('click', event => {
     const pageLink = event.target.closest('[data-page]');
     if (pageLink) {
         event.preventDefault();
         loadPage(pageLink.dataset.page);
-        return;
-    }
-
-    const saveButton = event.target.closest('[data-log-water], [data-log-calories]');
-    if (!saveButton) {
-        return;
-    }
-
-    const selector = saveButton.hasAttribute('data-log-water') ? '#waterInput' : '#calorieInput';
-    const input = document.querySelector(selector);
-    const amount = Number(input.value);
-    if (!Number.isFinite(amount) || amount <= 0) {
-        input.setCustomValidity('Enter an amount greater than zero.');
-        input.reportValidity();
-        input.setCustomValidity('');
-        return;
-    }
-
-    if (selector === '#waterInput') {
-        waterTotal += amount;
-    } else {
-        calorieTotal += amount;
-    }
-    updateDashboardTotals();
-    input.value = '';
-    bootstrap.Modal.getInstance(saveButton.closest('.modal')).hide();
-});
-
-document.addEventListener('submit', event => {
-    const form = event.target.closest('[data-demo-form]');
-    if (!form) {
-        return;
-    }
-
-    event.preventDefault();
-    const message = form.querySelector('[role="status"]');
-    if (message) {
-        message.textContent = 'This static prototype is ready for its backend connection in a later milestone.';
     }
 });
 
-loadPage('login.html');
+// Start: a logged-in user (valid token in localStorage) goes straight to the dashboard.
+loadPage(Auth.isLoggedIn() ? 'dashboard.html' : 'login.html');

@@ -2,14 +2,19 @@
 
 require_once __DIR__ . '/../../utils/exceptions.php';
 require_once __DIR__ . '/../../utils/Validator.php';
+require_once __DIR__ . '/../../utils/Roles.php';
 
 // Shared CRUD flow for every entity service.
 // Services are the only layer that calls DAOs. They check every rule and throw an
 // HttpException subclass when a rule is broken; they never return false or error arrays.
 //
-//   add:    prepare -> validate -> before_save -> DAO add -> read the saved row back
-//   update: check it exists -> prepare -> validate -> before_save -> DAO update -> read it back
-//   delete: check it exists -> validate_delete -> DAO delete
+//   add:    prepare -> set the owner -> validate -> check the owner -> before_save -> DAO add -> read it back
+//   update: load it (404) and check the owner (403) -> prepare -> set the owner -> validate -> ... -> DAO update
+//   delete: load it (404) and check the owner (403) -> validate_delete -> DAO delete
+//
+// $current_user is the user from the token (Flight::get('user')), passed in by the route.
+// It is null when a service is called without a logged-in user (for example by test.php);
+// then no ownership check is made.
 
 abstract class BaseService
 {
@@ -31,7 +36,8 @@ abstract class BaseService
         return $this->dao->get_all();
     }
 
-    public function get_by_id($id): array
+    // Loads one row: 404 when it does not exist, then 403 when it belongs to another member.
+    public function get_by_id($id, ?array $current_user = null): array
     {
         $id = $this->validate_id($id);
 
@@ -40,13 +46,17 @@ abstract class BaseService
             throw new NotFoundException("{$this->entityName} not found.");
         }
 
+        $this->check_owner($row, $current_user);
+
         return $row;
     }
 
-    public function add(array $data): array
+    public function add(array $data, ?array $current_user = null): array
     {
         $data = $this->prepare($data);
+        $data = $this->set_owner($data, $current_user);
         $this->validate($data);
+        $this->check_owner($data, $current_user);
         $data = $this->before_save($data);
 
         $id = $this->dao->add($data);
@@ -55,13 +65,15 @@ abstract class BaseService
     }
 
     // PUT is a full replace: every required field must be sent again.
-    public function update($id, array $data): array
+    public function update($id, array $data, ?array $current_user = null): array
     {
-        $existing = $this->get_by_id($id);
+        $existing = $this->get_by_id($id, $current_user);
         $id = (int) $existing['id'];
 
         $data = $this->prepare($data);
+        $data = $this->set_owner($data, $current_user);
         $this->validate($data, $id);
+        $this->check_owner($data, $current_user);
         $data = $this->before_save($data);
 
         // The DAO returns 0 when the values did not change; that is not an error.
@@ -70,12 +82,54 @@ abstract class BaseService
         return $this->get_by_id($id);
     }
 
-    public function delete($id): void
+    public function delete($id, ?array $current_user = null): void
     {
-        $existing = $this->get_by_id($id);
+        $existing = $this->get_by_id($id, $current_user);
         $this->validate_delete($existing);
 
         $this->dao->delete((int) $existing['id']);
+    }
+
+    // Ownership (403): "is this object yours?" Admins may access everything; a member only
+    // their own rows. It needs the row from the database, so it lives in the service, not in a middleware.
+    // Without this check a member could change the id in the URL and read another member's data (IDOR).
+    protected function check_owner(array $row, ?array $current_user): void
+    {
+        if ($current_user === null || $current_user['role'] === Roles::ADMIN) {
+            return;
+        }
+
+        $ownerId = $this->owner_id($row);
+        if ($ownerId === null || $ownerId !== (int) $current_user['id']) {
+            throw new ForbiddenException('You can only access your own ' . strtolower($this->entityName) . 's.');
+        }
+    }
+
+    // The id of the user who owns a row. Services whose table has no user_id override it.
+    protected function owner_id(array $row): ?int
+    {
+        return isset($row['user_id']) ? (int) $row['user_id'] : null;
+    }
+
+    // The owner comes from the token, never from the request body (no mass assignment):
+    // a member always works on their own rows. An admin may choose a user; without one, the admin is the owner.
+    protected function set_owner(array $data, ?array $current_user): array
+    {
+        if ($current_user === null || !in_array('user_id', $this->fields, true)) {
+            return $data;
+        }
+
+        if ($current_user['role'] !== Roles::ADMIN || $data['user_id'] === null) {
+            $data['user_id'] = (string) $current_user['id'];
+        }
+
+        return $data;
+    }
+
+    // A member sees only their own rows; an admin sees every row. Filtered in SQL by the DAO.
+    protected function is_member(?array $current_user): bool
+    {
+        return $current_user !== null && $current_user['role'] !== Roles::ADMIN;
     }
 
     // Checks every rule for a new row ($id is null) or an updated row ($id is its id).

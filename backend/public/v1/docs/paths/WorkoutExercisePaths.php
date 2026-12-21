@@ -9,7 +9,7 @@ class WorkoutExercisePaths
     #[OA\Get(
         path: '/workout-exercises',
         operationId: 'getWorkoutExerciseList',
-        summary: 'List all workout exercises',
+        summary: 'List workout exercises (admin: every entry, member: entries of their own workouts)',
         tags: ['Workout exercises'],
         responses: [
             new OA\Response(
@@ -17,6 +17,7 @@ class WorkoutExercisePaths
                 description: 'All workout exercises.',
                 content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/WorkoutExercise'))
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -38,6 +39,8 @@ class WorkoutExercisePaths
                 description: 'The workout exercise.',
                 content: new OA\JsonContent(ref: '#/components/schemas/WorkoutExercise')
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -62,6 +65,8 @@ class WorkoutExercisePaths
                 content: new OA\JsonContent(ref: '#/components/schemas/WorkoutExercise')
             ),
             new OA\Response(response: 400, ref: '#/components/responses/BadRequest'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -88,6 +93,8 @@ class WorkoutExercisePaths
                 content: new OA\JsonContent(ref: '#/components/schemas/WorkoutExercise')
             ),
             new OA\Response(response: 400, ref: '#/components/responses/BadRequest'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -110,6 +117,8 @@ class WorkoutExercisePaths
                 description: 'The workout exercise was deleted.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Message', example: ['message' => 'Workout exercise deleted.'])
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -132,6 +141,8 @@ class WorkoutExercisePaths
                 description: 'The workout entries with exercise name and muscle group.',
                 content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/WorkoutExerciseDetail'))
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]

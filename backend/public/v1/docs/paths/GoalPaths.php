@@ -9,7 +9,7 @@ class GoalPaths
     #[OA\Get(
         path: '/goals',
         operationId: 'getGoalList',
-        summary: 'List all goals',
+        summary: 'List goals (admin: every goal, member: only their own)',
         tags: ['Goals'],
         responses: [
             new OA\Response(
@@ -17,6 +17,7 @@ class GoalPaths
                 description: 'All goals.',
                 content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Goal'))
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -38,6 +39,8 @@ class GoalPaths
                 description: 'The goal.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Goal')
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -62,6 +65,7 @@ class GoalPaths
                 content: new OA\JsonContent(ref: '#/components/schemas/Goal')
             ),
             new OA\Response(response: 400, ref: '#/components/responses/BadRequest'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -88,6 +92,8 @@ class GoalPaths
                 content: new OA\JsonContent(ref: '#/components/schemas/Goal')
             ),
             new OA\Response(response: 400, ref: '#/components/responses/BadRequest'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -110,6 +116,8 @@ class GoalPaths
                 description: 'The goal was deleted.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Message', example: ['message' => 'Goal deleted.'])
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -132,6 +140,8 @@ class GoalPaths
                 description: 'The user\'s goals.',
                 content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Goal'))
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]

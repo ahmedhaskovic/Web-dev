@@ -38,4 +38,17 @@ class WorkoutExerciseDao extends BaseDao
             [':workout_id' => $workoutId]
         )->fetchAll();
     }
+
+    // The exercise entries of every workout that belongs to one user (GET /workout-exercises for a member).
+    public function get_by_user(int $userId): array
+    {
+        return $this->query(
+            'SELECT workout_exercises.*
+             FROM workout_exercises
+             INNER JOIN workouts ON workouts.id = workout_exercises.workout_id
+             WHERE workouts.user_id = :user_id
+             ORDER BY workout_exercises.id',
+            [':user_id' => $userId]
+        )->fetchAll();
+    }
 }
