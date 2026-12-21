@@ -1,0 +1,74 @@
+<main class="content-container pt-3 pt-md-4 px-3 px-md-5">
+    <header class="text-center mb-4">
+        <h1>Users</h1>
+        <p class="dashboard-text-muted">Admin panel: manage every account and its role.</p>
+        <button type="button" class="btn btn-custom-primary mt-2" id="user-add">Add user</button>
+    </header>
+
+    <!-- GET users (admin-only in the backend: RoleMiddleware) -->
+    <div class="dashboard-card">
+        <div class="dashboard-card-body table-responsive">
+            <table class="table table-trackify align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Weight</th>
+                        <th scope="col">City</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="user-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Create and edit in one form: no id -> POST users, with an id -> PUT users/{id} -->
+    <div class="modal fade" id="user-modal" tabindex="-1" aria-labelledby="user-modal-title" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="user-form">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="user-modal-title">Add user</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label-static" for="user-form-name">Name</label>
+                            <input class="form-control" type="text" id="user-form-name" name="name" maxlength="100" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-static" for="user-form-email">Email</label>
+                            <input class="form-control" type="email" id="user-form-email" name="email" maxlength="254" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-static" for="user-form-password" id="user-form-password-label">Password</label>
+                            <input class="form-control" type="password" id="user-form-password" name="password" autocomplete="new-password" minlength="8" maxlength="72">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-static" for="user-form-role">Role</label>
+                            <select class="form-control" id="user-form-role" name="role">
+                                <option value="member">Member</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-static" for="user-form-weight">Current weight (kg)</label>
+                            <input class="form-control" type="number" id="user-form-weight" name="current_weight" min="20" max="500" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-static" for="user-form-city">City</label>
+                            <input class="form-control" type="text" id="user-form-city" name="city" maxlength="100">
+                        </div>
+                        <p class="alert alert-danger py-2 d-none" id="user-form-error" role="alert"></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-custom-primary">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>

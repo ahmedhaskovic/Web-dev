@@ -3,28 +3,29 @@
         <div class="col-lg-8">
             <section class="dashboard-card">
                 <div class="dashboard-card-body">
-                    <h1 class="dashboard-card-title">Create a fitness goal</h1>
-                    <p class="dashboard-text-muted mb-4">Set a target you can track on your dashboard.</p>
-                    <form data-demo-form>
-                        <div class="mb-3">
-                            <label class="form-label-static" for="goal-type">Goal type</label>
-                            <select class="form-control" id="goal-type" required>
-                                <option value="">Choose a goal</option>
-                                <option>Target weight</option>
-                                <option>Workout consistency</option>
-                            </select>
+                    <h1 class="dashboard-card-title" id="goal-form-title">Create a fitness goal</h1>
+                    <p class="dashboard-text-muted mb-4">Set a target weight and a date. Workouts you log until then are counted automatically.</p>
+                    <form id="goal-form">
+                        <!-- Admins may create a goal for any user; for a member the backend always uses their own id. -->
+                        <div class="mb-3 admin-only">
+                            <label class="form-label-static" for="goal-form-user">User</label>
+                            <select class="form-control" id="goal-form-user" name="user_id"></select>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label-static" for="goal-target">Target value</label>
-                            <input class="form-control" type="number" id="goal-target" min="1" step="0.1" required>
+                            <label class="form-label-static" for="goal-form-start">Start weight (kg)</label>
+                            <input class="form-control" type="number" id="goal-form-start" name="start_weight" min="20" max="500" step="0.01" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label-static" for="goal-date">Target date</label>
-                            <input class="form-control" type="date" id="goal-date" required>
+                            <label class="form-label-static" for="goal-form-target">Target weight (kg)</label>
+                            <input class="form-control" type="number" id="goal-form-target" name="target_weight" min="20" max="500" step="0.01" required>
                         </div>
+                        <div class="mb-3">
+                            <label class="form-label-static" for="goal-form-date">Target date</label>
+                            <input class="form-control" type="date" id="goal-form-date" name="target_date" required>
+                        </div>
+                        <p class="alert alert-danger py-2 d-none" id="goal-form-error" role="alert"></p>
                         <button class="btn btn-custom-primary" type="submit">Save goal</button>
                         <a class="btn btn-outline-light" href="#goals" data-page="goals.html">Cancel</a>
-                        <p class="form-status mt-3 mb-0" role="status" aria-live="polite"></p>
                     </form>
                 </div>
             </section>

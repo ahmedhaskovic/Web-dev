@@ -2,48 +2,47 @@
     <header class="text-center mb-4">
         <h1>Exercise library</h1>
         <p class="dashboard-text-muted">Browse exercises you can add to a workout.</p>
+        <!-- Only admins may change the library (the backend answers 403 to a member anyway). -->
+        <button type="button" class="btn btn-custom-primary admin-only mt-2" id="exercise-add">Add exercise</button>
     </header>
 
-    <div class="row g-3">
-        <div class="col-md-6 col-xl-4">
-            <article class="dashboard-card h-100">
-                <div class="dashboard-card-body">
-                    <h2 class="dashboard-card-title">Running</h2>
-                    <p>Steady-state cardio exercise for endurance and cardiovascular fitness.</p>
-                    <span class="badge text-bg-secondary">Cardio</span>
-                </div>
-            </article>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <article class="dashboard-card h-100">
-                <div class="dashboard-card-body">
-                    <h2 class="dashboard-card-title">Squat</h2>
-                    <p>A compound strength exercise focused on the lower body.</p>
-                    <span class="badge text-bg-secondary">Legs</span>
-                </div>
-            </article>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <article class="dashboard-card h-100">
-                <div class="dashboard-card-body">
-                    <h2 class="dashboard-card-title">Push-up</h2>
-                    <p>A bodyweight strength exercise for the chest, shoulders and arms.</p>
-                    <span class="badge text-bg-secondary">Upper body</span>
-                </div>
-            </article>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <article class="dashboard-card h-100">
-                <div class="dashboard-card-body">
-                    <h2 class="dashboard-card-title">Yoga</h2>
-                    <p>A mobility and balance practice that combines movement and breathing.</p>
-                    <span class="badge text-bg-secondary">Mobility</span>
-                </div>
-            </article>
-        </div>
-    </div>
+    <!-- GET exercises -->
+    <div class="row g-3" id="exercise-list"></div>
 
     <div class="text-center mt-4">
         <a class="btn btn-custom-primary" href="#workouts" data-page="workout-log.html">Log a workout</a>
+    </div>
+
+    <!-- Create and edit in one form: no id -> POST exercises, with an id -> PUT exercises/{id} -->
+    <div class="modal fade" id="exercise-modal" tabindex="-1" aria-labelledby="exercise-modal-title" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="exercise-form">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="exercise-modal-title">Add exercise</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label-static" for="exercise-form-name">Name</label>
+                            <input class="form-control" type="text" id="exercise-form-name" name="name" maxlength="100" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-static" for="exercise-form-group">Muscle group</label>
+                            <input class="form-control" type="text" id="exercise-form-group" name="muscle_group" maxlength="60" placeholder="e.g., Legs" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-static" for="exercise-form-description">Description</label>
+                            <textarea class="form-control" id="exercise-form-description" name="description" rows="3" maxlength="1000" required></textarea>
+                        </div>
+                        <p class="alert alert-danger py-2 d-none" id="exercise-form-error" role="alert"></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-custom-primary">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </main>

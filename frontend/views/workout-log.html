@@ -3,76 +3,94 @@
     <div class="row mb-4">
         <div class="col-12 text-center">
             <h2>Workout Log</h2>
-            <p class="dashboard-text-muted">Track your daily workouts.</p>
+            <p class="dashboard-text-muted">Track your daily workouts. <span class="admin-only">As an admin you see the workouts of every user.</span></p>
         </div>
     </div>
 
-    <!-- Workout Log Form -->
+    <!-- Workout Form: no id -> POST workouts, with an id -> PUT workouts/{id} -->
     <div class="row mb-3">
         <div class="col-12">
             <div class="dashboard-card">
                 <div class="dashboard-card-body">
-                    <h5 class="dashboard-card-title">Log a Workout</h5>
-                    <form id="workout-log-form" data-demo-form>
-                        <div class="mb-3">
-                            <label for="workout-date">Workout date</label>
-                            <input type="date" class="form-control" id="workout-date" required>
+                    <h5 class="dashboard-card-title" id="workout-form-title">Log a Workout</h5>
+                    <form id="workout-form">
+                        <!-- Admins may log a workout for any user; for a member the backend always uses their own id. -->
+                        <div class="mb-3 admin-only">
+                            <label for="workout-form-user">User</label>
+                            <select class="form-control" id="workout-form-user" name="user_id"></select>
                         </div>
                         <div class="mb-3">
-                            <label for="workout-type">Workout notes</label>
-                            <input type="text" class="form-control" id="workout-type" placeholder="e.g., Running, Weightlifting" required>
+                            <label for="workout-form-date">Workout date</label>
+                            <input type="date" class="form-control" id="workout-form-date" name="date" required>
                         </div>
                         <div class="mb-3">
-                            <label for="exercise-name">Exercise</label>
-                            <select class="form-control" id="exercise-name" required>
-                                <option value="">Choose an exercise</option>
-                                <option>Running</option>
-                                <option>Squat</option>
-                                <option>Push-up</option>
-                                <option>Yoga</option>
-                            </select>
+                            <label for="workout-form-calories">Calories burned</label>
+                            <input type="number" class="form-control" id="workout-form-calories" name="total_calories" placeholder="e.g., 300" min="0" max="10000" required>
                         </div>
                         <div class="mb-3">
-                            <label for="workout-duration" class="">Duration (minutes)</label>
-                            <input type="number" class="form-control" id="workout-duration" placeholder="e.g., 30" min="1" required>
+                            <label for="workout-form-notes">Workout notes</label>
+                            <input type="text" class="form-control" id="workout-form-notes" name="notes" placeholder="e.g., Easy run in the park" maxlength="1000">
                         </div>
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label for="exercise-sets">Sets</label>
-                                <input type="number" class="form-control" id="exercise-sets" min="1">
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label for="exercise-reps">Repetitions</label>
-                                <input type="number" class="form-control" id="exercise-reps" min="1">
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label for="exercise-weight">Weight (kg)</label>
-                                <input type="number" class="form-control" id="exercise-weight" min="0" step="0.5">
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label for="workout-calories" class="">Calories Burned</label>
-                            <input type="number" class="form-control" id="workout-calories" placeholder="e.g., 300" min="0" required>
-                        </div>
-                        <button type="submit" class="btn btn-custom-primary">Log Workout</button>
-                        <p class="form-status mt-3 mb-0" role="status" aria-live="polite"></p>
+                        <p class="alert alert-danger py-2 d-none" id="workout-form-error" role="alert"></p>
+                        <button type="submit" class="btn btn-custom-primary" id="workout-form-submit">Log Workout</button>
+                        <button type="button" class="btn btn-outline-light d-none" id="workout-form-cancel">Cancel editing</button>
                     </form>
+                    <p class="dashboard-text-muted mt-2 mb-0">After saving, open <strong>Exercises</strong> next to the workout to add the exercises you did.</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Workout History -->
+    <!-- Workout History (GET workouts) -->
     <div class="row">
         <div class="col-12">
             <div class="dashboard-card">
                 <div class="dashboard-card-body">
                     <h5 class="dashboard-card-title">Workout History</h5>
-                    <ul class="list-group">
-                        <li class="list-group-item">Running - 30 mins (300 kcal)</li>
-                        <li class="list-group-item">Weightlifting - 45 mins (200 kcal)</li>
-                        <li class="list-group-item">Yoga - 60 mins (150 kcal)</li>
-                    </ul>
+                    <ul class="list-group" id="workout-list"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exercises of one workout (GET workouts/{id}/exercises, POST/PUT/DELETE workout-exercises) -->
+    <div class="modal fade" id="workout-exercises-modal" tabindex="-1" aria-labelledby="workout-exercises-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="workout-exercises-title">Exercises in this workout</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="list-group mb-3" id="workout-exercise-list"></ul>
+                    <h6 id="workout-exercise-form-title">Add an exercise</h6>
+                    <form id="workout-exercise-form">
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <label for="workout-exercise-form-exercise">Exercise</label>
+                                <select class="form-control" id="workout-exercise-form-exercise" name="exercise_id" required></select>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label for="workout-exercise-form-duration">Duration (minutes)</label>
+                                <input type="number" class="form-control" id="workout-exercise-form-duration" name="duration" min="1" max="600" required>
+                            </div>
+                            <div class="col-4 mb-2">
+                                <label for="workout-exercise-form-sets">Sets</label>
+                                <input type="number" class="form-control" id="workout-exercise-form-sets" name="sets" min="1" max="100" required>
+                            </div>
+                            <div class="col-4 mb-2">
+                                <label for="workout-exercise-form-reps">Repetitions</label>
+                                <input type="number" class="form-control" id="workout-exercise-form-reps" name="reps" min="1" max="1000" required>
+                            </div>
+                            <div class="col-4 mb-2">
+                                <label for="workout-exercise-form-weight">Weight (kg)</label>
+                                <input type="number" class="form-control" id="workout-exercise-form-weight" name="weight" min="0" max="1000" step="0.01">
+                            </div>
+                        </div>
+                        <p class="alert alert-danger py-2 d-none" id="workout-exercise-form-error" role="alert"></p>
+                        <button type="submit" class="btn btn-custom-primary" id="workout-exercise-form-submit">Add exercise</button>
+                        <button type="button" class="btn btn-outline-light d-none" id="workout-exercise-form-cancel">Cancel editing</button>
+                    </form>
                 </div>
             </div>
         </div>

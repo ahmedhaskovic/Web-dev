@@ -3,27 +3,29 @@
     <div class="row mb-4">
         <div class="col-12 text-center">
             <img src="assets/profile-pic.png" alt="Profile Picture" class="rounded-circle" style="width: 100px; height: 100px; object-fit: cover;">
-            <h2 class="mt-2">John Doe</h2>
-            <p class="dashboard-text-muted">john.doe@example.com</p>
+            <h2 class="mt-2" id="profile-name"></h2>
+            <p class="dashboard-text-muted" id="profile-email"></p>
         </div>
     </div>
 
-    <!-- Profile Details -->
+    <!-- Profile Details (GET auth/me) -->
     <div class="row mb-3">
         <div class="col-md-6 mb-3">
-            <div class="dashboard-card">
+            <div class="dashboard-card h-100">
                 <div class="dashboard-card-body">
                     <h5 class="dashboard-card-title">Personal Information</h5>
-                    <p><strong>Name:</strong> John Doe</p>
-                    <p><strong>Role:</strong> Member</p>
+                    <p><strong>Role:</strong> <span id="profile-role"></span></p>
+                    <p><strong>City:</strong> <span id="profile-city"></span></p>
+                    <p class="mb-0"><strong>Member since:</strong> <span id="profile-created"></span></p>
                 </div>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="dashboard-card">
+        <div class="col-md-6 mb-3">
+            <div class="dashboard-card h-100">
                 <div class="dashboard-card-body">
                     <h5 class="dashboard-card-title">Fitness Stats</h5>
-                    <p><strong>Current weight:</strong> 75 kg</p>
+                    <p><strong>Current weight:</strong> <span id="profile-weight"></span></p>
+                    <p class="mb-0"><strong>Workouts logged:</strong> <span id="profile-workouts"></span></p>
                 </div>
             </div>
         </div>
