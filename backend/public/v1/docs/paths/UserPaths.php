@@ -9,7 +9,7 @@ class UserPaths
     #[OA\Get(
         path: '/users',
         operationId: 'getUserList',
-        summary: 'List all users',
+        summary: 'List all users (admins only)',
         tags: ['Users'],
         responses: [
             new OA\Response(
@@ -17,6 +17,8 @@ class UserPaths
                 description: 'All users. Password hashes are never returned.',
                 content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/User'))
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -27,7 +29,7 @@ class UserPaths
     #[OA\Get(
         path: '/users/{id}',
         operationId: 'getUser',
-        summary: 'Get one user',
+        summary: 'Get one user (admins only)',
         tags: ['Users'],
         parameters: [
             new OA\PathParameter(name: 'id', description: 'User id', required: true, schema: new OA\Schema(type: 'integer', minimum: 1), example: 2),
@@ -38,6 +40,8 @@ class UserPaths
                 description: 'The user.',
                 content: new OA\JsonContent(ref: '#/components/schemas/User')
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -49,7 +53,7 @@ class UserPaths
     #[OA\Post(
         path: '/users',
         operationId: 'createUser',
-        summary: 'Create a user',
+        summary: 'Create a user (admins only)',
         tags: ['Users'],
         requestBody: new OA\RequestBody(
             required: true,
@@ -62,6 +66,8 @@ class UserPaths
                 content: new OA\JsonContent(ref: '#/components/schemas/User')
             ),
             new OA\Response(response: 400, ref: '#/components/responses/BadRequest'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
     )]
@@ -72,7 +78,7 @@ class UserPaths
     #[OA\Put(
         path: '/users/{id}',
         operationId: 'updateUser',
-        summary: 'Replace a user (send every required field)',
+        summary: 'Replace a user, send every required field (admins only)',
         tags: ['Users'],
         parameters: [
             new OA\PathParameter(name: 'id', description: 'User id', required: true, schema: new OA\Schema(type: 'integer', minimum: 1), example: 2),
@@ -88,6 +94,8 @@ class UserPaths
                 content: new OA\JsonContent(ref: '#/components/schemas/User')
             ),
             new OA\Response(response: 400, ref: '#/components/responses/BadRequest'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]
@@ -99,7 +107,7 @@ class UserPaths
     #[OA\Delete(
         path: '/users/{id}',
         operationId: 'deleteUser',
-        summary: 'Delete a user',
+        summary: 'Delete a user, not your own account (admins only)',
         tags: ['Users'],
         parameters: [
             new OA\PathParameter(name: 'id', description: 'User id', required: true, schema: new OA\Schema(type: 'integer', minimum: 1), example: 2),
@@ -115,6 +123,8 @@ class UserPaths
                 description: 'The user still has workouts or goals, or is the last admin.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['error' => 'This user still has 3 workout(s) and 2 goal(s). Delete them first.'])
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
         ]

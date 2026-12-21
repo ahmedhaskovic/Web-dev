@@ -5,6 +5,11 @@ Options -Indexes
 
 RewriteEngine On
 
+# XAMPP/Apache sometimes does not pass the "Authorization: Bearer <token>" header to PHP,
+# and then every protected request answers 401. This copies it into HTTP_AUTHORIZATION.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # 403 for private folders and files: configuration, logs, Composer packages, PHP source and test scripts.
 # [NC] = ignore upper/lower case, because Windows (XAMPP) file names are not case-sensitive.
 RewriteRule ^(config|logs|vendor|utils|rest|middleware)(/|$) - [F,NC,L]

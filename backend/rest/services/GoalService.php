@@ -22,27 +22,40 @@ class GoalService extends BaseService
         $this->workoutDao = $workoutDao ?? new WorkoutDao();
     }
 
-    public function get_by_user($userId): array
+    // GET /goals: an admin gets every goal, a member only their own (same URL, different data).
+    public function get_all(?array $current_user = null): array
+    {
+        if ($this->is_member($current_user)) {
+            return $this->dao->get_by_user((int) $current_user['id']);
+        }
+
+        return parent::get_all();
+    }
+
+    public function get_by_user($userId, ?array $current_user = null): array
     {
         $userId = $this->validate_id($userId);
         if ($this->userDao->get_by_id($userId) === null) {
             throw new NotFoundException('User not found.');
         }
+        if ($this->is_member($current_user) && $userId !== (int) $current_user['id']) {
+            throw new ForbiddenException('You can only access your own goals.');
+        }
 
         return $this->dao->get_by_user($userId);
     }
 
-    public function add(array $data): array
+    public function add(array $data, ?array $current_user = null): array
     {
-        $goal = parent::add($data);
+        $goal = parent::add($data, $current_user);
         $this->recalculate_goal($goal);
 
         return $this->get_by_id($goal['id']);
     }
 
-    public function update($id, array $data): array
+    public function update($id, array $data, ?array $current_user = null): array
     {
-        $goal = parent::update($id, $data);
+        $goal = parent::update($id, $data, $current_user);
         $this->recalculate_goal($goal);
 
         return $this->get_by_id($goal['id']);

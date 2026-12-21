@@ -10,10 +10,16 @@ use OpenApi\Attributes as OA;
     version: '1.0.0',
     title: 'Trackify API',
     description: 'REST API of Trackify, a fitness tracking application. Errors are returned as {"error": "..."}. '
-        . 'Authentication (JWT) and role checks are added in Milestone 4.'
+        . 'Every endpoint except GET /, POST /auth/register and POST /auth/login needs a JWT: send POST /auth/login, '
+        . 'copy the token, click Authorize and paste it (without the word Bearer). '
+        . 'Members may only read the exercise library and only see and change their own workouts and goals; admins may do everything.'
 )]
+// The Authorize button: every operation needs the token unless it says security: [].
+#[OA\SecurityScheme(securityScheme: 'bearerAuth', type: 'http', scheme: 'bearer', bearerFormat: 'JWT')]
+#[OA\OpenApi(security: [['bearerAuth' => []]])]
 #[OA\Server(url: API_BASE_URL, description: 'This server')]
 #[OA\Tag(name: 'Health', description: 'API status')]
+#[OA\Tag(name: 'Auth', description: 'Register, log in and the logged-in user\'s own profile')]
 #[OA\Tag(name: 'Users', description: 'User accounts (admin or member)')]
 #[OA\Tag(name: 'Workouts', description: 'Workouts logged by a user')]
 #[OA\Tag(name: 'Exercises', description: 'Exercise catalog')]
@@ -44,6 +50,16 @@ use OpenApi\Attributes as OA;
     response: 'BadRequest',
     description: 'Invalid JSON, invalid data or a broken business rule.',
     content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['error' => 'name is required.'])
+)]
+#[OA\Response(
+    response: 'Unauthorized',
+    description: 'Missing, invalid or expired token.',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['error' => 'Missing authentication token.'])
+)]
+#[OA\Response(
+    response: 'Forbidden',
+    description: 'Your role may not do this (admins only), or the record belongs to another user.',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['error' => 'You do not have permission to do this.'])
 )]
 #[OA\Response(
     response: 'NotFound',
@@ -245,6 +261,49 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'source', type: 'string', example: 'Open-Meteo'),
     ]
 )]
+// ---------- Authentication ----------
+#[OA\Schema(
+    schema: 'LoginInput',
+    type: 'object',
+    required: ['email', 'password'],
+    properties: [
+        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'marko@trackify.local'),
+        new OA\Property(property: 'password', type: 'string', format: 'password', writeOnly: true, example: 'TrackifyDemo!2026'),
+    ]
+)]
+#[OA\Schema(
+    schema: 'RegisterInput',
+    type: 'object',
+    required: ['name', 'email', 'password', 'current_weight'],
+    description: 'Everybody who registers gets the role member; a role in the body is ignored.',
+    properties: [
+        new OA\Property(property: 'name', type: 'string', minLength: 2, maxLength: 100, example: 'Ana Babić'),
+        new OA\Property(property: 'email', type: 'string', format: 'email', maxLength: 254, example: 'ana@example.com'),
+        new OA\Property(property: 'password', type: 'string', format: 'password', writeOnly: true, minLength: 8, maxLength: 72, description: 'At least one letter and one digit.', example: 'Secret123'),
+        new OA\Property(property: 'current_weight', type: 'number', minimum: 20, maximum: 500, example: 64.5),
+        new OA\Property(property: 'city', type: 'string', nullable: true, minLength: 2, maxLength: 100, example: 'Tuzla'),
+    ]
+)]
+#[OA\Schema(
+    schema: 'ProfileInput',
+    type: 'object',
+    required: ['name', 'current_weight'],
+    description: 'Email and role cannot be changed here. Leave password out to keep the current one.',
+    properties: [
+        new OA\Property(property: 'name', type: 'string', minLength: 2, maxLength: 100, example: 'Marko Petrović'),
+        new OA\Property(property: 'current_weight', type: 'number', minimum: 20, maximum: 500, example: 81.5),
+        new OA\Property(property: 'city', type: 'string', nullable: true, minLength: 2, maxLength: 100, example: 'Mostar'),
+        new OA\Property(property: 'password', type: 'string', format: 'password', writeOnly: true, minLength: 8, maxLength: 72, example: 'NewSecret123'),
+    ]
+)]
+#[OA\Schema(
+    schema: 'AuthResponse',
+    type: 'object',
+    properties: [
+        new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+        new OA\Property(property: 'token', type: 'string', description: 'JWT (HS256), valid for 24 hours. Send it as Authorization: Bearer <token>.', example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...'),
+    ]
+)]
 class DocSetup
 {
     #[OA\Get(
@@ -252,6 +311,7 @@ class DocSetup
         operationId: 'healthCheck',
         summary: 'Check that the API is running',
         tags: ['Health'],
+        security: [],
         responses: [
             new OA\Response(
                 response: 200,

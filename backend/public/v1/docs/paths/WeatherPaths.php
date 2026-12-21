@@ -32,6 +32,8 @@ class WeatherPaths
                 description: 'The user does not exist, or Open-Meteo knows no place with the user\'s city name.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error', example: ['error' => 'User not found.'])
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(response: 500, ref: '#/components/responses/ServerError'),
             new OA\Response(
                 response: 503,

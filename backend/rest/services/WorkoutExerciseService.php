@@ -24,15 +24,37 @@ class WorkoutExerciseService extends BaseService
         $this->exerciseDao = $exerciseDao ?? new ExerciseDao();
     }
 
+    // GET /workout-exercises: an admin gets every entry, a member only the entries of their own workouts.
+    public function get_all(?array $current_user = null): array
+    {
+        if ($this->is_member($current_user)) {
+            return $this->dao->get_by_user((int) $current_user['id']);
+        }
+
+        return parent::get_all();
+    }
+
     // The exercises of one workout, with each exercise's name and muscle group.
-    public function get_by_workout($workoutId): array
+    public function get_by_workout($workoutId, ?array $current_user = null): array
     {
         $workoutId = $this->validate_id($workoutId);
-        if ($this->workoutDao->get_by_id($workoutId) === null) {
+        $workout = $this->workoutDao->get_by_id($workoutId);
+        if ($workout === null) {
             throw new NotFoundException('Workout not found.');
+        }
+        if ($this->is_member($current_user) && (int) $workout['user_id'] !== (int) $current_user['id']) {
+            throw new ForbiddenException('You can only access your own workouts.');
         }
 
         return $this->dao->get_by_workout_id_with_exercises($workoutId);
+    }
+
+    // An entry has no user_id of its own: it belongs to the owner of its workout.
+    protected function owner_id(array $row): ?int
+    {
+        $workout = $row['workout_id'] === null ? null : $this->workoutDao->get_by_id((int) $row['workout_id']);
+
+        return $workout === null ? null : (int) $workout['user_id'];
     }
 
     protected function prepare(array $data): array

@@ -45,7 +45,7 @@ class WeatherService
         $this->userService = $userService ?? new UserService();
     }
 
-    public function get_forecast_for_user($userId, $days = null): array
+    public function get_forecast_for_user($userId, $days = null, ?array $current_user = null): array
     {
         // Open-Meteo can forecast up to 16 days; the dashboard needs at most a week.
         $days = $days ?? '3';
@@ -53,6 +53,12 @@ class WeatherService
         $days = (int) $days;
 
         $user = $this->userService->get_by_id($userId);
+
+        // A member sees only their own forecast; an admin may look at any user's.
+        if ($current_user !== null && $current_user['role'] !== Roles::ADMIN && (int) $user['id'] !== (int) $current_user['id']) {
+            throw new ForbiddenException('You can only see your own weather forecast.');
+        }
+
         if ($user['city'] === null) {
             throw new ValidationException('This user has no city set. Add a city to see the weather forecast.');
         }
